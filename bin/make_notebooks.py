@@ -378,9 +378,208 @@ CDOM absorption climbs steeply."""),
 ])
 
 
+RRS_PREAMBLE = PREAMBLE + """
+from victor_class import rrs as R
+from victor_class import rrs_plots as RP
+"""
+
+
+# --------------------------------------------------------------------------
+# 03 -- Rrs method and its dominant uncertainty
+# --------------------------------------------------------------------------
+rrs_method = nb([
+    md("""\
+# Station M (Manazuru) — R$_{rs}$ method and uncertainty
+
+Remote-sensing reflectance is the water-leaving radiance normalized by the
+incident irradiance:
+
+$$R_{rs}(\\lambda) = \\frac{L_w(0^+)}{E_d(0^+)} = 0.54\\,
+  \\frac{L_u(0^-)}{E_{d0}}$$
+
+The catch is that $L_u(0^-)$ is **not measured**. It has to be extrapolated
+upward from the LuZ profile, and this notebook is about how much that choice
+costs — because it costs more than everything else combined.
+
+Results are in `04_rrs_results.ipynb`; the report is `reports/rrs_2026.md`."""),
+
+    code(RRS_PREAMBLE),
+
+    md("""\
+## 1. What the fit sees
+
+The shaded band is the fit layer; the dotted line is the fitted exponential
+extended to the surface; the filled circle is $L_u(0^-)$."""),
+
+    code("RP.fig_lu_profiles();"),
+
+    md("""\
+## 2. The dominant uncertainty
+
+$K_{Lu}$ varies with depth just as $K_d$ does, so the fitted intercept depends
+on which layer is used — and fitting deeper systematically **underestimates**
+$L_u(0^-)$, because the profile is steepest near the surface."""),
+
+    code("""\
+sens = R.layer_sensitivity()
+order = [f'{a}-{b} m' for a, b in R.SENSITIVITY_LAYERS]
+sens[sens.wavelength.isin([443, 490, 555])].pivot_table(
+    index='layer', columns='wavelength', values='rrs').reindex(order).round(5)"""),
+
+    code("RP.fig_layer_sensitivity();"),
+
+    md("""\
+This is awkward: the Kd analysis excluded the top 5 m as
+wave-focusing-contaminated, and R$_{rs}$ needs precisely that layer. A 5–15 m
+fit would be consistent with the Kd processing but would report R$_{rs}$
+67–78% too low — and R$_{rs}$(490) = 0.001 sr⁻¹ is implausibly low for coastal
+water, where 0.003 is typical.
+
+**The reassuring result is that the answer converges.** Going from 3–10 m to
+2–8 m changes R$_{rs}$(490) by 29%; going from 2–8 m to 2–6 m changes it by
+only 1%. The shallow limit is a plateau, not a runaway — which is what should
+happen if the fit is approaching the true surface value rather than chasing
+noise."""),
+
+    code("""\
+for wv in (443, 490, 555):
+    s = sens[sens.wavelength == wv].set_index('layer')['rrs']
+    print(f'{wv} nm: 3-10 -> 2-8 m: {100*(s["2-8 m"]/s["3-10 m"]-1):+6.1f}%   '
+          f'2-8 -> 2-6 m: {100*(s["2-6 m"]/s["2-8 m"]-1):+6.1f}%')"""),
+
+    md("""\
+## 3. Inelastic sources, and why fitting shallow helps twice
+
+$K_{Lu}$ and $K_d$ should be broadly similar. Comparing them **over matched
+depth layers** shows they are — except in the red, and except at depth.
+
+This diagnostic is easy to get wrong: comparing $K_{Lu}$ from a shallow layer
+against $K_d$ from a deeper one produces a ratio driven by the $K_d(z)$
+gradient rather than by anything about the light field, and would invent an
+inelastic signal where there is none. Both must be fitted over the same
+layer."""),
+
+    code("""\
+shallow = R.klu_vs_kd(R.FIT_TOP, R.FIT_BOT).set_index('wavelength')
+deep = R.klu_vs_kd(5, 15).set_index('wavelength')
+pd.DataFrame({'KLu/Kd 2-8 m': shallow['ratio'],
+              'KLu/Kd 5-15 m': deep['ratio']}).round(2)"""),
+
+    code("RP.fig_klu_kd();"),
+
+    md("""\
+Upwelling radiance decaying at **half** the rate of downwelling irradiance is
+not possible for elastically scattered light. It is the signature of Raman
+scattering and chlorophyll fluorescence generating light *in situ*: as the
+elastic red signal is extinguished, the inelastic contribution — fed by the
+still-abundant blue-green light — dominates what the radiance sensor sees, and
+the profile flattens.
+
+The contribution is modest in the 2–8 m fit layer (0.86–0.94) and severe below
+it. So fitting shallow is favoured for a second, independent reason."""),
+
+    md("""\
+## 4. Corrections not applied
+
+**Self-shading** needs the LuZ collector radius, which is not in the file
+header. With an assumed 5 cm radius and $K_d$ as an upper bound on absorption,
+the error is ~1% in the blue-green and ~5% in the red. R$_{rs}$ is biased
+*low* by self-shading, so these are one-sided.
+
+**BRDF / f–Q** has not been applied: R$_{rs}$ here is for the actual
+illumination and viewing geometry. It would matter for a satellite match-up,
+but not for comparing three casts taken eight minutes apart."""),
+
+    code("R.self_shading_scale()[lambda d: d.wavelength.isin([443, 490, 555, 665])].round(3)"),
+])
+
+
+# --------------------------------------------------------------------------
+# 04 -- Rrs results
+# --------------------------------------------------------------------------
+rrs_results = nb([
+    md("""\
+# Station M (Manazuru) — R$_{rs}$ results
+
+Remote-sensing reflectance from three replicate CIOPS casts, 27 July 2026,
+extrapolated from a 2–8 m fit layer. Method and uncertainty:
+`03_rrs_method.ipynb`. Report: `reports/rrs_2026.md`."""),
+
+    code(RRS_PREAMBLE + "\nres = R.run()\nspec = res['spectrum']"),
+
+    code("RP.fig_rrs_spectrum(res);"),
+
+    code("""\
+spec[['wavelength', 'rrs', 'sd_rep', 'cv_rep', 'klu', 'rel_se',
+      'red_caveat', 'usable']].round(5)"""),
+
+    md("""\
+## The spectrum is green-peaked
+
+R$_{rs}$ rises monotonically from a local minimum at 443 nm to **0.0066 sr⁻¹
+at 565 nm** — the classic shape of productive or CDOM-rich coastal water, where
+absorption by phytoplankton and coloured dissolved organic matter suppresses
+blue reflectance. It agrees with the Kd analysis at this station, which found
+the steepest depth gradient and the strongest CDOM-like signature in the blue.
+
+Note a limitation of the channel set: R$_{rs}$ is **still rising** at 565 nm,
+the longest wavelength in the clean group, and the next channel (625 nm)
+already carries the red caveat. The true peak may lie beyond 565 nm and is not
+resolved here."""),
+
+    code("""\
+good = spec[spec.usable & ~spec.red_caveat]
+peak = good.loc[good['rrs'].idxmax()]
+print(f'peak: {int(peak.wavelength)} nm, Rrs = {peak.rrs:.5f} 1/sr')
+print(f'blue/green ratio Rrs(443)/Rrs(555) = '
+      f'{float(good.set_index("wavelength").loc[443, "rrs"]) /
+         float(good.set_index("wavelength").loc[555, "rrs"]):.3f}')
+print(f'replicate CV range: {good.cv_rep.min():.1f}-{good.cv_rep.max():.1f}%')"""),
+
+    md("""\
+## Chlorophyll fluorescence at 683 nm
+
+Pure water absorbs most strongly around 670–680 nm, so R$_{rs}$ there should be
+a local **minimum**. It is not — which means light is being generated in the
+water column."""),
+
+    code("""\
+flh = R.fluorescence_line_height(spec)
+for k, v in flh.items():
+    print(f'{k:>10}: {v:.5f}')
+print(f'\\nline height is {100*flh["flh"]/flh["baseline"]:.0f}% above baseline')"""),
+
+    md("""\
+A line height of 1.29×10⁻³ sr⁻¹, 168% above baseline, is a large and
+unambiguous sun-induced chlorophyll fluorescence signal — and an independent
+confirmation of the inelastic interpretation in `03_rrs_method.ipynb`.
+
+Two cautions: it is not calibrated to a chlorophyll concentration (that needs
+the fluorescence quantum yield and a water-absorption correction at the
+baseline wavelengths), and 683 nm carries the largest fit standard error in the
+set at 32%. It is a solid **detection**, a soft **quantity**."""),
+
+    md("""\
+## Summary
+
+- R$_{rs}$ retrieved at 15 of 19 channels; green-peaked, **0.0066 sr⁻¹ at
+  565 nm**, blue-depressed — productive coastal water.
+- **Quote ~30% uncertainty, not the 7–11% replicate scatter.** The
+  extrapolation choice dominates everything instrumental.
+- **Clear chlorophyll fluorescence at 683 nm**, 168% above baseline.
+- Inelastic sources contaminate the red at depth but only modestly in the
+  2–8 m fit layer.
+- The single most useful improvement to the next deployment would be
+  **deliberate near-surface data between 0.5 and 2 m**, which would pin the
+  extrapolation down directly instead of by a convergence argument."""),
+])
+
+
 def main():
     os.makedirs(NB_DIR, exist_ok=True)
-    for name, notebook in [('01_data_qc', qc), ('02_kd_analysis', kd)]:
+    for name, notebook in [('01_data_qc', qc), ('02_kd_analysis', kd),
+                           ('03_rrs_method', rrs_method),
+                           ('04_rrs_results', rrs_results)]:
         path = os.path.join(NB_DIR, f'{name}.ipynb')
         nbf.write(notebook, path)
         print(f'wrote {os.path.relpath(path, ROOT)}')
