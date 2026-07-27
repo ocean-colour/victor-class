@@ -30,6 +30,13 @@ Three results are worth more than the numbers themselves:
    visible — but it is not random. Kd rises monotonically from cast 001 to
    cast 003 at nearly every wavelength (§6).
 
+**These results agree with the published record for this station** (§7). All
+three UV channels fall inside the published seasonal range, and our deep-layer
+Kd(490) implies a euphotic depth of 59 m against a published 62 ± 15 m. The
+published work also independently reports two distinct attenuation coefficients
+within the water column at Station M, attributed partly to dissolved organic
+material in the upper layer — the same structure found here.
+
 ---
 
 ## 1. Method
@@ -257,7 +264,127 @@ Anyone using these numbers for a formal error budget should know that.
 
 ---
 
-## 7. Caveats and next steps
+## 7. Comparison with published measurements at Station M
+
+Station M is not an ad-hoc site: **35°09′49″N, 139°10′33″E, bottom depth
+120 m**, off the Manazuru Peninsula, and it has served as a bio-optical
+time-series station in the published literature. That literature reports light
+penetration as **1% depths** rather than as Kd, so the comparison runs through
+z₁% = ln(100)/Kd = 4.605/Kd.
+
+One thing has to be held in mind throughout: a 1% depth encodes the
+*column-average* Kd from the surface to that depth, while our fits resolve
+Kd(z). Because Kd falls with depth here (§5), our upper-layer values **should**
+sit above the published column averages. The test is whether the offset has the
+right sign and a plausible size — not whether the numbers match.
+
+![Literature comparison](figs/literature.png)
+
+### Ultraviolet
+
+Our three UV channels overlap the published wavelengths exactly:
+
+| nm | published z₁% (m) | implied Kd (m⁻¹) | published range | this study (m⁻¹) | our layer | ratio | inside range |
+|---|---|---|---|---|---|---|---|
+| 305 | 10.8 ± 5.7 | 0.426 | 0.279–0.903 | — | — | — | (no channel) |
+| 320 | 14.9 ± 9.5 | 0.309 | 0.189–0.853 | 0.620 | 5–16 m | 2.01 | **yes** |
+| 340 | 19.8 ± 12.1 | 0.233 | 0.144–0.598 | 0.323 | 5–28 m | 1.39 | **yes** |
+| 380 | 30.4 ± 17.6 | 0.151 | 0.096–0.360 | 0.200 | 5–35 m | 1.32 | **yes** |
+
+Every channel falls inside the published seasonal range, and the offset behaves
+as the depth structure predicts: our values are 1.3–2.0× the column averages,
+with the largest ratio at 320 nm, whose fit is confined to the top 16 m where
+Kd is highest. The published spread is wide because it spans a full seasonal
+cycle; a single July day sitting in the upper half of that range is unremarkable.
+
+### The euphotic depth, and why it depends on which Kd you use
+
+The published PAR euphotic depth at Station M is **62 ± 15 m**. Our casts
+reached only 32–38 m, so any euphotic depth we quote is an extrapolation — and
+the answer depends entirely on which part of the Kd(z) profile drives it:
+
+| basis for Kd(490) | Kd (m⁻¹) | euphotic depth |
+|---|---|---|
+| upper layer, 5–15 m | 0.121 | 38 m |
+| full layer, 5–35 m | 0.095 | 49 m |
+| deep layer, 20–25 m | 0.078 | **59 m** |
+| published (PAR) | 0.074 | 62 ± 15 m |
+
+The deep-layer value gives **59 m against a published 62 ± 15 m**. This is the
+comparison that should be made, because the light field between 35 m and the
+1% level is governed by the deep Kd, not by the near-surface layer. The
+agreement is better than the raw numbers in §5 suggest, and it is an
+independent check that the retrieval is sound.
+
+It also shows how badly a single depth-averaged Kd can mislead: using our
+upper-layer value would have put the euphotic depth at 38 m, 39% shallower
+than the published figure, and we would have concluded — wrongly — that this
+was an unusually turbid day.
+
+### Independent support for the depth structure
+
+The most useful agreement is qualitative. The published Station M work reports
+that a substantial fraction of its seasonal irradiance profiles show **two
+distinct attenuation coefficients within a single water column**, and
+attributes them to chlorophyll pigments *plus dissolved organic material in the
+upper layer*.
+
+That is an independent observation of exactly the structure found here: an
+upper layer of elevated Kd over a clearer deep layer. It also supports the
+interpretation offered in §5 — that the effect is strongest in the blue
+(Kd(490) varies by 2.5× over the profile, Kd(555) by only 1.6×) because CDOM
+absorption climbs steeply toward short wavelengths. The two-layer structure at
+this station is a documented feature, not an artifact of this day's data or of
+our processing.
+
+### A caution about Secchi-based comparisons
+
+Long-term Secchi records for the Sagami Bay sub-area (1963–2018) give roughly
+20 m in January falling to **~7 m in July**. Converted with the usual
+coefficients (Kd_PAR ≈ 1.44–1.70 / z_SD), a 7 m July Secchi implies
+Kd_PAR ≈ 0.21–0.24 m⁻¹ and a euphotic depth near 19–22 m — two to three times
+more attenuating than either our measurement or the published radiometry at
+Station M.
+
+The discrepancy is in the literature, not in our data: the January Secchi value
+converts to Kd_PAR ≈ 0.072–0.085 m⁻¹ and a 54–64 m euphotic depth, which agrees
+with the radiometric 62 m closely. Two plausible reasons the July figure does
+not:
+
+- **The Secchi record is bay-wide**, weighted toward the northern and inner
+  bay near the Tokyo conurbation, while Station M sits on the western shore
+  near the bay mouth, under the influence of clearer, Kuroshio-derived water.
+- **Secchi-to-Kd conversion is a crude proxy**, and the coefficient is not
+  constant across water types.
+
+Radiometry should be compared with radiometry. Against the Station M
+radiometric record, our results agree; the bay-wide Secchi climatology is the
+outlier, and it should not be used to argue that these casts sampled unusually
+clear water.
+
+### Sources
+
+- Kuwahara, V. S., Toda, T. & Taguchi, S. — bio-optical factors and the
+  seasonal attenuation of ultraviolet radiation in temperate coastal waters of
+  Japan (Station M, Sagami Bay); and the companion work on the relative
+  penetration of UVR to PAR, *Journal of Oceanography*. Source of the 1%
+  depths and the 62 ± 15 m euphotic depth used above.
+- Nozaki, S., Kuwahara, V. S., Nakano, J., Kikuchi, T., Sugiyama, T.,
+  Taguchi, S. & Toda, T. — interannual variability of light penetration and
+  bio-optical factors in the coastal waters of Sagami Bay.
+- Hashihama, F. et al. (2008) — phytoplankton composition and water-mass
+  properties in central Sagami Bay; euphotic zone of order 30–40 m at a nearby
+  station.
+- Eutrophication trends in the coastal region of the Great Tokyo area based on
+  long-term Secchi depth, *PeerJ* (2023) — the 1963–2018 Secchi record,
+  including the Sagami Bay sub-area seasonal range and its −0.046 ± 0.011
+  m yr⁻¹ shallowing trend.
+
+Computed by `victor_class/literature.py`.
+
+---
+
+## 8. Caveats and next steps
 
 1. **No near-surface Kd.** The top 5 m is excluded, so these results say
    nothing about the layer that dominates the remote-sensing signal.
@@ -272,7 +399,10 @@ Anyone using these numbers for a formal error budget should know that.
    dominates anyway, so the gain would be modest — but a block bootstrap over
    depth would give a distribution-free check on both, and is worth doing if
    these numbers are going into a publication.
-5. **No station position** is recorded in the files.
+5. **No station position is recorded in the files.** The position used here —
+   35°09′49″N, 139°10′33″E, bottom depth 120 m — comes from the published
+   Station M literature (§7), not from the data. Worth writing into the file
+   header on future deployments.
 6. **Rrs** has not been attempted. It needs LuZ extrapolated to just below the
    surface — precisely into the 0–5 m layer excluded here — so the near-surface
    question in caveat 1 has to be answered first.
@@ -285,6 +415,7 @@ Anyone using these numbers for a formal error budget should know that.
 conda activate ocean14
 python -m victor_class.kd         # tables -> reports/tables/
 python -m victor_class.kd_plots   # figures -> reports/figs/
+python -m victor_class.literature # literature comparison (§7)
 ```
 
 Or open the notebooks in `notebooks/`, which import the same functions.

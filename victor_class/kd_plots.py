@@ -201,8 +201,61 @@ def fig_replicates(res):
     return fig
 
 
+def fig_literature(res):
+    """This retrieval against the published Station M measurements."""
+    from victor_class import literature as L
+
+    tab, _ = L.comparison_table(res)
+    eu, (zeu, zsd) = L.euphotic_comparison(res)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.3))
+
+    # --- UV: our Kd vs the Kd implied by published 1% depths
+    t = tab.sort_values('wavelength')
+    lo = (t['lit_kd'] - t['lit_kd_lo']).values
+    hi = (t['lit_kd_hi'] - t['lit_kd']).values
+    ax1.errorbar(t['wavelength'], t['lit_kd'], yerr=[lo, hi],
+                 fmt='s', color=MUTED, ms=6, capsize=4, lw=1.3,
+                 label='published 1% depths (seasonal mean $\\pm$ SD)')
+    ok = t[np.isfinite(t['ours_kd'])]
+    ax1.plot(ok['wavelength'], ok['ours_kd'], 'o-', color=SERIES[0], ms=6,
+             lw=1.6, label='this study, 5 m to cutoff')
+    ax1.plot(ok['wavelength'], ok['ours_kd_5_15'], 's--', color=SERIES[1],
+             ms=5, lw=1.3, label='this study, 5-15 m')
+    ax1.set_yscale('log')
+    ax1.set_xlabel('wavelength (nm)')
+    ax1.set_ylabel('K$_d$ (m$^{-1}$)')
+    ax1.set_title('Ultraviolet: every channel falls inside\n'
+                  'the published seasonal range', fontsize=9)
+    ax1.legend(fontsize=7.5, loc='upper right')
+
+    # --- Euphotic depth, by which Kd(490) you use
+    labels = list(eu['basis'])
+    vals = list(eu['z_eu_m'])
+    colors = [SERIES[1], SERIES[0], SERIES[2], MUTED]
+    y = np.arange(len(labels))
+    ax2.barh(y, vals, color=colors, height=0.6)
+    ax2.axvspan(zeu - zsd, zeu + zsd, color=MUTED, alpha=0.18, lw=0)
+    ax2.axvline(zeu, color=MUTED, lw=1.4, ls='--')
+    for yi, v in zip(y, vals):
+        ax2.text(v + 1.2, yi, f'{v:.0f} m', va='center', fontsize=8,
+                 color=INK)
+    ax2.set_yticks(y)
+    ax2.set_yticklabels([s.replace(' (Kuwahara, PAR)', '\n(Kuwahara, PAR)')
+                         for s in labels], fontsize=8)
+    ax2.invert_yaxis()
+    ax2.set_xlabel('euphotic depth 4.6/K$_d$ (m)')
+    ax2.set_xlim(0, 80)
+    ax2.set_title('Euphotic depth depends on which K$_d$(z) you use;\n'
+                  'the deep-layer value matches the published 62 m',
+                  fontsize=9)
+    ax2.grid(axis='y', visible=False)
+    fig.tight_layout()
+    return fig
+
+
 FIGURES = {
     'profiles': fig_profiles,
+    'literature': fig_literature,
     'kd_profile': fig_kd_profile,
     'kd_spectrum': fig_kd_spectrum,
     'qc_tilt': fig_qc_tilt,

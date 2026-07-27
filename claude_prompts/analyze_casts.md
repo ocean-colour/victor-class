@@ -250,3 +250,78 @@ The report's clearest recommendation for the next deployment is a **dark cast**.
 It would let the noise floor be subtracted rather than avoided, extending every
 channel's usable range, and would settle whether the Kd upturn below 25 m is
 real structure or residual floor contamination.
+
+### 2026-07-27 (Literature search: Station M is a published time-series station, and our results agree with it)
+
+Searched the literature for attenuation coefficients at Station M, added §7
+"Comparison with published measurements at Station M" to the report with a new
+figure (`reports/figs/literature.png`), and wrote
+`victor_class/literature.py`, which encodes the published values and computes
+the comparison so it is reproducible rather than hand-copied. The Kd notebook
+gained a matching section.
+
+**Station M is not an ad-hoc site.** It is an established bio-optical
+time-series station off the Manazuru Peninsula at **35 deg 09'49" N,
+139 deg 10'33" E, bottom depth 120 m**, and the published light-penetration
+work there is by **Victor S. Kuwahara** (Soka University) and co-workers
+(Kuwahara, Toda & Taguchi; later Nozaki et al.). Given the name, the station
+and the subject, this is almost certainly the class instructor's own station
+and own publications -- an inference, not something I confirmed. If it holds,
+it is worth knowing before drawing any comparison: the "literature" here is
+then the same group, the same station, and probably the same instrument
+lineage, so the agreement below is less independent than it looks.
+
+**The comparison had to be set up carefully.** The published work reports
+1% penetration depths, not Kd, so everything runs through z_1% = 4.605/Kd. More
+importantly, a 1% depth encodes the *column-average* Kd from the surface down,
+whereas our fits resolve Kd(z). Because Kd falls with depth here, our
+upper-layer values should sit *above* the published column averages. So the
+test is the sign and size of the offset, not equality -- a point I made
+explicit in the report, because comparing them naively would look like a
+disagreement.
+
+**Ultraviolet: all three channels land inside the published range.** Our 320,
+340 and 380 nm channels match published wavelengths exactly. Published 1%
+depths of 14.9 +/- 9.5, 19.8 +/- 12.1 and 30.4 +/- 17.6 m imply column-average
+Kd of 0.309, 0.233 and 0.151 1/m; we get 0.620, 0.323 and 0.200. Every value
+falls inside the published seasonal range, and the ratios (2.01, 1.39, 1.32)
+are largest at 320 nm, whose fit is confined to the top 16 m where Kd is
+highest. Exactly the ordering the depth structure predicts.
+
+**The euphotic depth is the sharper test, and it vindicates the depth-resolved
+product.** The published PAR euphotic depth is 62 +/- 15 m. Our answer depends
+entirely on which part of Kd(z) is used: the upper 5-15 m layer gives 38 m, the
+full 5-35 m layer 49 m, and the deep 20-25 m layer **59 m**. The deep-layer
+value is the right comparison, since the light field between 35 m and the 1%
+level is governed by the deep Kd -- and 59 m against 62 +/- 15 m is close
+agreement. Had I reported only a single upper-layer Kd, I would have concluded
+this was an unusually turbid day, 39% off the published figure. This is the
+best argument in the whole analysis for why Kd(z) rather than a single Kd was
+the right primary product.
+
+**Independent confirmation of the two-layer structure.** The published Station
+M work reports that many of its seasonal irradiance profiles show *two distinct
+attenuation coefficients within a single water column*, attributed to
+chlorophyll pigments plus dissolved organic material in the upper layer. That
+is an independent observation of the structure I found, and it supports the
+CDOM reading of why the effect is strongest in the blue. The two-layer
+structure at this station is a documented feature, not an artifact of this
+day's data or of my processing.
+
+**One genuine tension, and it is inside the literature rather than with our
+data.** Long-term Secchi records for the Sagami Bay sub-area (1963-2018) fall
+from ~20 m in January to ~7 m in July. The July value converts to
+Kd_PAR ~ 0.21-0.24 1/m and a euphotic depth of 19-22 m -- two to three times
+more attenuating than either our measurement or the published radiometry at
+Station M. The January value, by contrast, converts to 54-64 m and agrees with
+both. The likely reasons are that the Secchi record is bay-wide and weighted
+toward the inner bay near the Tokyo conurbation, while Station M sits near the
+bay mouth under clearer Kuroshio-influenced water, and that Secchi-to-Kd
+conversion is a crude proxy with a non-constant coefficient. The report states
+plainly that radiometry should be compared with radiometry, and that the
+bay-wide Secchi climatology should not be used to claim these casts sampled
+unusually clear water.
+
+I also updated the caveat about missing station position: the coordinates are
+now known from the literature rather than from the data, and the report
+suggests writing them into the file header on future deployments.

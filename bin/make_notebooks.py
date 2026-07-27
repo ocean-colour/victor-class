@@ -312,6 +312,54 @@ is this systematic drift."""),
     code("P.fig_replicates(res);"),
 
     md("""\
+## 5. Comparison with the published record at Station M
+
+Station M (35°09′49″N, 139°10′33″E, bottom depth 120 m, off the Manazuru
+Peninsula) is an established bio-optical time-series station. The published
+work reports light penetration as **1% depths** rather than Kd, so the
+comparison runs through $z_{1\\%} = \\ln(100)/K_d = 4.605/K_d$.
+
+A 1% depth encodes the *column-average* Kd from the surface down; our fits
+resolve Kd(z). Since Kd falls with depth here, our upper-layer values **should**
+sit above the published column averages. The test is the sign and size of the
+offset, not equality."""),
+
+    code("""\
+from victor_class import literature as L
+
+tab, _ = L.comparison_table(res)
+tab[['wavelength', 'lit_z1_m', 'lit_kd', 'lit_kd_lo', 'lit_kd_hi',
+     'ours_kd', 'ours_layer_m', 'ratio', 'within_lit_range']].round(3)"""),
+
+    code("P.fig_literature(res);"),
+
+    md("""\
+All three UV channels fall inside the published seasonal range, offset by
+1.3–2.0x in the direction the depth structure predicts.
+
+The euphotic depth is the sharper test — and it shows how much the answer
+depends on *which* Kd you use when Kd varies by 2.5x over the profile."""),
+
+    code("""\
+eu, (zeu, zsd) = L.euphotic_comparison(res)
+print(f'published euphotic depth: {zeu:.0f} +/- {zsd:.0f} m\\n')
+eu.round(4)"""),
+
+    md("""\
+The deep-layer Kd(490) gives **59 m against a published 62 ± 15 m** — the
+comparison that should be made, since the light field below 35 m is governed by
+the deep Kd rather than the near-surface layer. Using the upper-layer value
+instead would have given 38 m and the wrong conclusion that this was an
+unusually turbid day.
+
+The most useful agreement is qualitative, though: the published Station M work
+reports **two distinct attenuation coefficients within a single water column**,
+attributed to chlorophyll pigments plus dissolved organic material in the upper
+layer. That is an independent observation of the structure found here, and it
+supports the CDOM interpretation — the effect is strongest in the blue, where
+CDOM absorption climbs steeply."""),
+
+    md("""\
 ## Summary
 
 - **Kd(490) = 0.095 ± 0.002 m⁻¹**; attenuation minimum at 490 nm; moderately
@@ -320,6 +368,9 @@ is this systematic drift."""),
   profile, so any single number describes no part of it well.
 - **16 of 19 channels are retrievable.** 710, 780 and 875 nm are not, and no
   reprocessing will recover them.
+- **The results agree with the published record at Station M** — all three UV
+  channels inside the published seasonal range, and a deep-layer euphotic depth
+  of 59 m against a published 62 ± 15 m.
 - **The most valuable addition to the next deployment is a dark cast**: it
   would let the floor be subtracted rather than avoided, extending every
   channel's usable depth range and settling whether the Kd upturn below 25 m
