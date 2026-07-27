@@ -26,6 +26,8 @@ See the scripts in `victor_class/explore_casts.py`
 
 1. Read this file and read the context.  Your next task is to calculate the remote-sensing reflectance for Station M.  Ask me questions about this in the Q&A/Rrs section below before proceeding.  Log your work in the Logs section below.
 
+2. Read this file.  I have answered your questions.  Now, write a report named `reports/rrs_2026.md` that summarizes the results of the analysis.  Also create the Notebooks in `notebooks/` that summarize the results of the analysis.  Be sure to include illustrative figures in both. Log your work in the Logs section below.
+
 ## Q&A
 
 ### Kd
@@ -121,6 +123,103 @@ bins; RMS 8%), i.e. the one-layer model is demonstrably wrong for these data.
 >A. That split works.
 
 ### Rrs
+
+Questions before computing Rrs, 2026-07-27. Answers inline, please.
+
+I ran `victor_class/rrs_explore.py` first (diagnostic only, no products
+written). One result dominates everything else and shapes most of what
+follows.
+
+**The extrapolation layer changes Rrs by a factor of four.** Rrs needs
+Lu(0-), obtained by extrapolating the LuZ profile up to the surface:
+
+    Rrs = Lw(0+) / Ed(0+) ~= 0.54 * Lu(0-) / Ed0
+
+Because KLu varies with depth just as Kd does, the answer depends heavily on
+which layer is fitted. Rrs (1/sr), 3-cast mean:
+
+| fit layer | 443 nm | 490 nm | 555 nm | vs 2-8 m |
+|---|---|---|---|---|
+| 2-8 m   | 0.00178 | 0.00300 | 0.00616 | — |
+| 3-10 m  | 0.00121 | 0.00235 | 0.00550 | -11 to -32% |
+| 5-10 m  | 0.00075 | 0.00171 | 0.00437 | -29 to -58% |
+| 5-15 m  | 0.00043 | 0.00101 | 0.00189 | -66 to -76% |
+| 10-20 m | 0.00030 | 0.00077 | 0.00114 | -74 to -83% |
+
+Fitting deeper systematically *underestimates* Lu(0-), because the profile is
+steepest near the surface. The shallowest layers give the most plausible
+values -- Rrs(490) ~ 0.003 1/sr is a normal coastal number, 0.001 is low -- but
+they sit inside the top 5 m we excluded from the Kd analysis for wave
+focusing. **Rrs needs precisely the layer the Kd work threw away.** There is no
+way to avoid this; the questions below are about how to manage it.
+
+1. **Which extrapolation layer, given the above?** My recommendation is to fit
+   as shallow as the data allow -- **2-8 m** -- with tilt and outlier
+   screening, and to report the layer-choice sensitivity as the dominant
+   uncertainty rather than burying it. The alternative (fit 5-15 m for
+   consistency with the Kd analysis) is self-consistent but biases Rrs low by
+   ~70%, which I do not think is defensible. Do you agree, and how shallow are
+   you willing to go?
+>A. I agree, fit as shallow as the data allow -- 2-8 m
+
+2. **Log-linear, or a curved fit?** A single exponential is the wrong model
+   for the same reason it was wrong for Kd. Options: (a) log-linear over a
+   shallow layer; (b) fit a quadratic in ln(Lu) vs z, which captures KLu(z)
+   and extrapolates with the correct curvature; (c) take the shallowest
+   reliable bin as Lu(0-) directly with no extrapolation. I lean to **(b)**,
+   with (a) reported alongside as a check. Preference?
+>A. Let's do (a)
+
+3. **The red channels look inelastically sourced.** KLu/Kd is ~0.9-1.4 across
+   the visible, as expected, but drops to **0.47-0.49 at 665, 670 and 683 nm**.
+   Upwelling radiance decaying at half the rate of downwelling irradiance is
+   the signature of Raman scattering and sun-induced chlorophyll fluorescence
+   generating light in situ. If so, Lu in the red is not a simple exponential
+   and extrapolating it is invalid. Do you want Rrs restricted to <600 nm, or
+   computed in the red with an explicit caveat? (683 nm in particular could be
+   interesting *as* a fluorescence signal rather than as Rrs.)
+>A. Computed in the red with an explicit caveat
+
+4. **Self-shading correction.** Gordon & Ding (1992) needs the radius of the
+   LuZ head and the solar zenith angle. With an assumed radius of 5 cm the
+   error is ~1-2% at 443-555 nm but ~5% at 665 nm, so it matters mainly in the
+   red. **Do you know the actual LuZ collector radius?** Without it I would
+   apply no correction and state the magnitude as an uncertainty.
+>A. I do not know the actual LuZ collector radius, so apply no correction and state the magnitude as an uncertainty
+
+5. **Interface factor.** I plan the standard flat-sea
+   Lw(0+) = 0.54 x Lu(0-), i.e. (1-rho)/n^2 with rho = 0.021 and n = 1.34. Do
+   you want the sea-state dependence explored, or is the constant fine?
+>A. This is fine.  The waves were small
+
+6. **Ed(0+).** I plan to use the Ed0 deck reference directly as the
+   above-water downwelling irradiance. That assumes the Ed0 head is calibrated
+   and cosine-corrected for in-air use, which the header suggests but does not
+   prove. Confirm?
+>A. I confirm
+
+7. **320 nm is unusable for Rrs.** Its replicate CV is 138%, against 6-19% for
+   the other visible channels. I plan to drop it. Agreed?
+>A. I agree, drop it
+
+8. **What products do you want?** Rrs(lambda) alone, or also water-leaving
+   radiance Lw and normalized water-leaving radiance nLw? And do you want a
+   BRDF / f-Q correction to nadir-viewing geometry, or is that beyond scope
+   for the class?
+>A. I want Rrs(lambda) alone, and no BRDF / f-Q correction to nadir-viewing geometry, but do comment on it in your report.
+
+9. **Validation.** Two options I can see: compare against the Soka University
+   work at this station (there is a 2022 master's thesis by Kaji on spectral
+   composition of the euphotic zone in relation to remote-sensing reflectance
+   at these waters), and/or look for a satellite match-up for 27 July 2026.
+   Worth doing either?
+>A. Let's hold off for now
+
+10. **Deliverables.** I assume the same pattern as the Kd work -- extend
+    `reports/attenuation_coefficients_2026.md` with an Rrs section, or a
+    separate `reports/rrs_2026.md`, plus a third notebook. Which do you
+    prefer?
+>A. A new report named `reports/rrs_2026.md` and new notebooks.
 
 ## Logging
 
@@ -325,3 +424,50 @@ unusually clear water.
 I also updated the caveat about missing station position: the coordinates are
 now known from the literature rather than from the data, and the report
 suggests writing them into the file header on future deployments.
+
+### 2026-07-27 (Rrs feasibility checked; ten questions posed before computing)
+
+Task was to ask questions before computing Rrs. As with Kd, I ran a diagnostic
+first (`victor_class/rrs_explore.py`, no products written) so the questions
+would rest on numbers. One result dominates everything else.
+
+**Rrs needs exactly the layer the Kd analysis threw away.** Rrs comes from
+Lu(0-), which has to be extrapolated up from the measured LuZ profile. Because
+KLu varies with depth just as Kd does, the choice of fit layer changes the
+answer by a **factor of four**: Rrs(490) is 0.00300 1/sr fitted over 2-8 m,
+0.00101 over 5-15 m, and 0.00077 over 10-20 m. Fitting deeper systematically
+underestimates Lu(0-), because the profile is steepest near the surface. The
+shallowest layers also give the most physically plausible values -- Rrs(490)
+~0.003 1/sr is a normal coastal number and 0.001 is low -- but they sit inside
+the top 5 m excluded from the Kd work for wave focusing. There is no way to
+dodge this, so question 1 asks how shallow Victor is willing to go, with my
+recommendation being 2-8 m plus an explicit sensitivity analysis rather than a
+consistent-but-biased 5-15 m.
+
+**The red channels appear to be inelastically sourced.** KLu/Kd sits at
+0.9-1.4 across the visible, as expected, but drops to **0.47-0.49 at 665, 670
+and 683 nm**. Upwelling radiance decaying at half the rate of downwelling
+irradiance is what Raman scattering and sun-induced chlorophyll fluorescence
+look like -- light being generated in situ rather than merely attenuated. If
+that reading is right, Lu in the red is not an exponential at all and
+extrapolating it is invalid, which is question 3. It also offers a more
+interesting use for 683 nm: treat it as a fluorescence signal rather than
+forcing it into an Rrs retrieval.
+
+Three smaller findings. **LuZ has no negative values anywhere** -- 0% in every
+depth band at 443, 490, 555 and 665 nm -- unlike EdZ, so the noise-floor
+machinery built for Kd does not transfer directly and LuZ will need its own
+treatment. **Self-shading is small but not negligible in the red**: with an
+assumed 5 cm collector radius the Gordon & Ding error is ~1-2% at 443-555 nm
+but ~5% at 665 nm, so I have asked for the actual LuZ head radius rather than
+guessing. And **320 nm is unusable for Rrs**, with a replicate CV of 138%
+against 6-19% elsewhere.
+
+The provisional spectrum is at least the right shape: green-peaked, maximum at
+565 nm, which is what productive coastal water should look like. Replicate CV
+is 6-10% in the blue-green, so the measurement precision is adequate -- the
+uncertainty here is entirely methodological, not instrumental.
+
+Ten questions are posted in the Q&A/Rrs section, each with a recommendation.
+No Rrs product was computed: questions 1, 2 and 3 change the answer by more
+than a factor of two, so producing numbers now would mean discarding them.
