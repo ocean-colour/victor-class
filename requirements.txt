@@ -1,0 +1,24 @@
+# Runtime dependencies for victor_class.
+#
+# Keep this list in sync with install_requires in setup.py.
+
+# Core scientific stack
+numpy
+scipy
+pandas
+matplotlib
+seaborn
+scikit-learn
+tqdm
+IPython
+pytest
+
+# Oceanography
+xarray
+h5netcdf
+netcdf4
+cftime
+
+# Sibling packages (not on PyPI) — uncomment if needed for ocean-optics work
+# git+https://github.com/ocean-colour/ocpy
+# git+https://github.com/ocean-colour/bing.git
