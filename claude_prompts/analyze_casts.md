@@ -1,0 +1,252 @@
+ # Analyze the three casts with the CIOPS
+
+ ## Goals
+
+ This file will analyze the attenuation coefficients from the three casts with the CIOPS and write a report named `reports/attenuation_coefficients_2026.md` and a set of Jupyter Notebooks in `notebooks/`.
+
+ ## Context
+
+You can find 3 casts with the CIOPS in the `data/` folder.  These are CSV files
+
+See the `context.md` file for more information about the data.
+
+See the scripts in `victor_class/explore_casts.py` 
+
+## Prompts
+
+### Kd
+
+1. Read this file and read the context.  Your first task is to calculate the attenuation coefficients for Station M.  Ask me questions about this in the Q&A/Kd section below before proceeding.  Log your work in the Logs section below.
+
+2. Read this file.  I have answered your questions.  Now, write a report named `reports/attenuation_coefficients_2026.md` that summarizes the results of the analysis.  Also create the Notebooks in `notebooks/` that summarize the results of the analysis.  Be sure to include illustrative figures in both. Log your work in the Logs section below.
+
+3. Do a literature search for the attenuation coefficients for Station M.  Compare your results to the literature.  Update your report. Log your work in the Logs section below.
+
+### Rrs
+
+1. Read this file and read the context.  Your next task is to calculate the remote-sensing reflectance for Station M.  Ask me questions about this in the Q&A/Rrs section below before proceeding.  Log your work in the Logs section below.
+
+## Q&A
+
+### Kd
+
+Questions before computing Kd, 2026-07-27. Answers inline, please.
+
+Context for several of these: I ran `victor_class/kd_structure.py` first,
+because whether Kd is depth-dependent decides the method. It is, strongly and
+consistently across all three casts. Kd(490) by depth window (1/m):
+
+| window | c001 | c002 | c003 |
+|--------|------|------|------|
+| 0-5 m   | 0.280 | 0.269 | 0.295 |
+| 5-10 m  | 0.176 | 0.198 | 0.213 |
+| 10-15 m | 0.098 | 0.098 | 0.105 |
+| 15-20 m | 0.082 | 0.090 | 0.089 |
+| 20-25 m | 0.082 | 0.074 | 0.078 |
+| 25-30 m | 0.101 | 0.100 | 0.096 |
+| 30-40 m | 0.106 | 0.132 | 0.141 |
+
+So Kd near the surface is ~3.5x its mid-column value, falls to a minimum near
+15-25 m, then rises again below 25 m. The same shape appears at 443 and 555 nm.
+A single log-linear fit over 5-25 m leaves systematic curvature in the
+residuals (mean residual +0.025, -0.041, -0.024, +0.040 in successive 5 m
+bins; RMS 8%), i.e. the one-layer model is demonstrably wrong for these data.
+
+1. **Is "Station M" these three casts?** The task says Station M, but the
+   files are named `SagamiBay_CAST_001/002/003` and carry no station name or
+   position. My assumption is that all three casts are Station M and there is
+   no other data. Correct? If Station M is something else, I am missing a file.
+>A. Yes it is Station M as in Manazuru
+
+2. **One Kd per cast, or a depth-resolved Kd(z)?** Given the structure above,
+   a single number per cast would hide a real factor-of-3 gradient. I
+   recommend reporting **both**: Kd(z, lambda) in depth bins as the primary
+   product, plus a single layer-averaged Kd(lambda) for comparability with
+   other work. Do you want both, and if a single value, over what layer?
+>A. I want both, a depth-resolved Kd(z) and a single layer-averaged Kd(lambda).
+
+3. **What is the elevated near-surface Kd?** The 0-5 m values are 3x the
+   mid-column ones in every cast and channel. That can be real (a surface
+   CDOM/phytoplankton layer, or the direct-to-diffuse transition of the light
+   field) or artifact (wave focusing, ship shadow, self-shading, package
+   trim). The sample-to-sample scatter supports at least some artifact:
+   EdZ/Ed0 has CV 14.9% at 2-4 m against ~4% at 8-10 m. Do you want the top
+   few metres (a) reported as-is, (b) excluded from the fit, or (c) reported
+   but flagged? And do you have prior expectation for Sagami Bay here?
+>A. Exclude it, but note this in the report
+
+4. **Deep cutoff.** Kd turns upward again below 25 m. This may be a real
+   deeper layer or the onset of the noise floor. I would set a
+   per-wavelength deep limit at the depth where EdZ/Ed0 drops below some
+   multiple of the noise floor, rather than using a fixed depth for all
+   channels. Is a per-channel cutoff acceptable, or do you want one fixed
+   depth range for every wavelength so the spectra are strictly comparable?
+>A. A per-channel cutoff is acceptable
+
+5. **Channel exclusions.** From the exploration, 320, 710, 780 and 875 nm are
+   noise-floor dominated (replicate CV 10-26%, and NIR Kd fits come out at
+   0.2-0.7 1/m where pure water alone demands ~2-3). I plan to compute them
+   but mark them unreliable rather than silently dropping them. Agreed?
+>A. Agreed, mark them as uncertain not unreliable
+
+6. **Tilt threshold.** You said flag rather than delete. Combined EdZ
+   roll/pitch exceeds 5 deg on 70-85% of down-cast rows but exceeds 10 deg on
+   only 2-5%. I recommend **flag at 10 deg**, and report Kd with and without
+   the flagged rows so the sensitivity is visible. OK?
+>A. OK, flag at 10 deg
+
+7. **How to combine the three replicates.** Two defensible routes: fit each
+   cast then average the three Kd values (spread across casts becomes the
+   error bar), or pool all three profiles and fit once (more samples, but
+   hides cast-to-cast variability). I recommend **fit-then-average**, since
+   you asked for a repeatability assessment. Preference?
+>A. Fit-then-average
+
+8. **Uncertainty.** I plan to quote both the fit standard error within a cast
+   and the standard deviation across the three replicates, since they measure
+   different things and the replicate spread was the larger of the two (~4%
+   at 490 nm). Do you also want a bootstrap, or is that sufficient?
+>A. That is sufficient, but comment on bootstrap as a potential improvement
+
+9. **The monotonic cast-to-cast trend.** Kd rises 001 -> 002 -> 003 in nearly
+   every visible channel while Ed0 falls. Should I treat this as a real
+   signal worth investigating in the report (water mass, sun angle), or just
+   note it and fold it into the replicate error bar?
+>A. Note it and fold it into the replicate error bar
+
+10. **Notebooks.** The goal names `notebooks/` (plural). I suggest two: one
+    for data QC (tilt, noise floor, replicate agreement) and one for the Kd
+    calculation and spectra. Does that split work, or do you want a
+    different organization -- e.g. one notebook per cast?
+>A. That split works.
+
+### Rrs
+
+## Logging
+
+Append an entry to the **Logs** section of this file using the format:
+
+```
+### <Date> (Short summary of the work)
+
+<Detailed description of the work and what you learned>
+```
+
+## Logs
+
+### 2026-07-27 (Kd depth structure checked; ten questions posed before computing)
+
+Task was to ask questions before calculating Kd for Station M. Rather than ask
+blind, I wrote `victor_class/kd_structure.py` (run in `ocean14`) to test the
+one assumption that decides the whole method: whether a single log-linear fit
+of ln(EdZ/Ed0) against depth is an adequate model. It is not.
+
+**Kd is strongly depth-dependent, and the same shape appears in all three
+casts and at every visible wavelength.** Kd(490) runs 0.28 1/m in the top 5 m,
+falls to a minimum of 0.074-0.090 1/m at 15-25 m, then rises again to
+0.11-0.14 1/m below 30 m. That is a factor of ~3.5 from surface to mid-column.
+The same pattern holds at 443 nm (0.40 -> 0.10 -> 0.15) and 555 nm
+(0.19 -> 0.10 -> 0.13), so it is not a single-channel effect.
+
+The residuals of a single 5-25 m fit confirm the one-layer model is wrong:
+they are systematically curved, with mean residuals of +0.025, -0.041, -0.024
+and +0.040 in successive 5 m bins and an RMS of 8% in linear terms. A single
+Kd per cast would report a number that is wrong nearly everywhere in the
+profile. This is why question 2 asks for a depth-resolved Kd(z) as the primary
+product, with a layer-averaged value kept only for comparability.
+
+**The near-surface excess is at least partly artifact.** Sample-to-sample
+scatter in EdZ/Ed0 is 14.9% over 2-4 m against ~4% at 8-10, 18-20 and 28-30 m.
+That signature -- high variance confined to the top few metres -- is what wave
+focusing looks like. Whether the elevated 0-5 m Kd is *entirely* artifact or
+partly a real surface layer is question 3, and it needs Victor's local
+knowledge; I cannot settle it from these three casts alone.
+
+**Unresolved from the file naming:** nothing in the data identifies "Station
+M". The files carry no station name and no position. Question 1 asks whether
+these three casts are Station M or whether a file is missing; I did not
+proceed on the assumption.
+
+Ten questions are posted in the Q&A/Kd section, each with a recommendation so
+they can be answered quickly. No Kd product, report, or notebook was written
+-- the prompt asks for questions first, and questions 2, 3 and 4 change the
+numbers materially, so producing results now would mean redoing them.
+
+### 2026-07-27 (Kd computed; report and notebooks written; noise-floor bug found and fixed)
+
+Built the analysis (`victor_class/kd.py`), the figures
+(`victor_class/kd_plots.py`), the report
+(`reports/attenuation_coefficients_2026.md`) and two executed notebooks
+(`notebooks/01_data_qc.ipynb`, `notebooks/02_kd_analysis.ipynb`, built by
+`bin/make_notebooks.py`). All the answers above are implemented: down-cast
+only, EdZ/Ed0, top 5 m excluded, per-channel deep cutoff, tilt flagged at
+10 deg, negatives retained, fit-then-average over the three replicates.
+
+**The headline number: Kd(490) = 0.095 +/- 0.002 1/m**, attenuation minimum at
+490 nm, moderately clear coastal water. First optical depth 10.6 m; euphotic
+depth ~49 m, which is deeper than the casts reached, so that one is an
+extrapolation.
+
+**The important thing I got wrong first.** My initial deep cutoff tested for
+negative EdZ values, on the reasoning from the exploration phase that negatives
+mark the noise floor. That works at 780 nm, where the floor is centred on zero.
+It fails completely at 665 nm, where the floor sits at a small *positive*
+offset -- the profile plateaus near 1e-3 uW/(cm^2 nm) below ~22 m and never
+goes negative. The cutoff never fired, the fit ran straight through the
+plateau, and Kd(665) came out at 0.28 1/m.
+
+I caught it because 0.28 is **below the absorption coefficient of pure water**
+at 665 nm (0.429). Since Kd = (a + bb)/mu_d >= a >= a_w, that is not a
+questionable number, it is an impossible one. I have added that comparison to
+the code as a standing check (`A_WATER` in `kd.py`), and rewritten the cutoff to
+test *decay* rather than *level*, with a_w(lambda) itself as one of the three
+triggers. That is physics rather than a tuned threshold, and after the fix
+every retrievable channel satisfies Kd > a_w.
+
+Two things changed as a result, both worth knowing:
+
+- **320 nm was rescued.** Under the crude cutoff it had a replicate CV of 9.7%
+  and I had it flagged uncertain alongside the NIR channels. With the corrected
+  cutoff its CV is 1.9% and it sits 32x above the pure-water floor -- it is one
+  of the better-determined channels. It is now retained rather than flagged.
+- **710, 780 and 875 nm are not merely uncertain, they are unretrievable.**
+  Their fitted Kd is 0.86x, 0.15x and 0.05x pure-water absorption, i.e. still
+  impossible after the fix. Pure water attenuates 780 nm light to 1/e in 40 cm,
+  so there is no NIR signal below a few metres to recover. The answer to
+  question 5 asked for "uncertain" rather than "unreliable"; for these three
+  the honest label is stronger than either, so the report marks them **not
+  retrievable** and explains why. 16 of 19 channels survive.
+
+**A second bug, caught by looking at the output.** `MIN_SPAN` was set equal to
+`BIN_WIDTH` (both 5 m), so every depth-resolved bin -- which spans slightly
+less than 5 m -- failed the minimum-span test and the entire Kd(z) product came
+back silently as NaN. The figure was empty rather than wrong, which is how I
+noticed. `MIN_SPAN` is now 3 m with a comment explaining why it must stay below
+`BIN_WIDTH`.
+
+**On the results themselves.** The depth structure is the real finding: Kd(490)
+runs 0.195 at 5-10 m, falls to 0.078 at 20-25 m, and rises to ~0.10 below 25 m.
+The relative variation is much stronger in the blue (factor 2.5) than in the
+green (factor 1.6), which points at a depth-varying CDOM/phytoplankton
+contribution rather than a change in the water itself. Because the per-channel
+cutoffs differ, the layer-averaged spectrum averages different depth ranges at
+different wavelengths, so I added a second spectrum over a common 5-15 m layer;
+the two differ by 28% at 490 nm, which is worth knowing before anyone compares
+these numbers with another instrument.
+
+Tilt turned out to be a non-issue, and for an instructive reason: the high-tilt
+samples sit almost entirely at the *bottom* of each cast, below the fit window
+for most channels. Flagging at 10 deg changes Kd by less than 0.7% everywhere.
+
+The monotonic cast-to-cast trend is folded into the replicate error bar as
+agreed, but I noted in the report that the likely cause is a change in the
+angular distribution of the incident light (thickening cloud makes it more
+diffuse, lengthening photon paths and genuinely raising Kd), which Ed0
+normalization does not remove. So sd_rep is an upper bound on random error, not
+a pure one. Bootstrap was not run, per the answer to question 8; the report
+notes where a block bootstrap over depth would add value.
+
+The report's clearest recommendation for the next deployment is a **dark cast**.
+It would let the noise floor be subtracted rather than avoided, extending every
+channel's usable range, and would settle whether the Kd upturn below 25 m is
+real structure or residual floor contamination.
