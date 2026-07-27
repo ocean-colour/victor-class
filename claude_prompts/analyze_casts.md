@@ -471,3 +471,72 @@ uncertainty here is entirely methodological, not instrumental.
 Ten questions are posted in the Q&A/Rrs section, each with a recommendation.
 No Rrs product was computed: questions 1, 2 and 3 change the answer by more
 than a factor of two, so producing numbers now would mean discarding them.
+
+### 2026-07-27 (Rrs computed; report and two notebooks written; a diagnostic error caught and corrected)
+
+Built `victor_class/rrs.py` and `victor_class/rrs_plots.py`, wrote
+`reports/rrs_2026.md` with four figures, and added two executed notebooks
+(`notebooks/03_rrs_method.ipynb`, `notebooks/04_rrs_results.ipynb`). All the
+answers above are implemented: 2-8 m log-linear fit, red channels retained with
+a caveat, no self-shading correction, 0.54 interface factor, Ed0 as Ed(0+),
+320 nm dropped, Rrs only with a BRDF comment, validation deferred.
+
+**Headline: the spectrum is green-peaked**, rising from 0.0018 1/sr at 443 nm
+to **0.0066 1/sr at 565 nm** - productive, CDOM-rich coastal water. That agrees
+with the Kd analysis, which found the steepest depth gradient and the
+strongest CDOM-like signature in the blue. Rrs was retrieved at 15 of 19
+channels.
+
+**I had to correct a diagnostic error from the previous session.** In the Q&A I
+reported KLu/Kd dropping to 0.47-0.49 in the red as evidence of inelastic
+sources. That comparison was computed with both coefficients over 5-15 m, so it
+was valid - but when I first wired it into `rrs.py` I compared KLu from the new
+2-8 m fit layer against Kd from 5-15 m, which produced ratios reflecting the
+Kd(z) gradient rather than anything about the light field. Fitting both over
+matched layers changes the picture materially: in the red the ratio is
+**0.86-0.94 over 2-8 m** but **0.47-0.49 over 5-15 m**. So the inelastic
+signature is real, but it emerges at depth, where the elastic red signal has
+been extinguished and the inelastic contribution - fed by the still-abundant
+blue-green light - takes over. `klu_vs_kd()` now takes an explicit layer
+argument and its docstring warns about the trap.
+
+This is good news for the retrieval: the 2-8 m fit layer largely sidesteps the
+inelastic problem, which is a second and independent argument for fitting
+shallow, on top of the extrapolation-bias argument. The red values are more
+defensible than I feared in the Q&A, though still flagged, since 625-683 nm
+carry fit standard errors of 20-32%.
+
+**The extrapolation uncertainty is the dominant one, and it is not small.**
+Replicate scatter is 7-11%, but moving the fit layer moves Rrs by up to a
+factor of four. The reassuring result is that the answer **converges** toward
+the surface: 3-10 m to 2-8 m changes Rrs(490) by 29%, but 2-8 m to 2-6 m
+changes it by only 1%. The shallow limit is a plateau rather than a runaway,
+which is what should happen if the fit is approaching the true surface value
+instead of chasing wave-focusing noise. The report therefore quotes **~30%
+systematic uncertainty** (the spread across 2-6, 2-8 and 3-10 m) and says
+plainly not to quote the replicate scatter alone.
+
+Worth being explicit about the tension this creates: the Kd report excludes the
+top 5 m as wave-focusing-contaminated, and the Rrs retrieval depends on exactly
+that layer. The two reports are internally consistent in method but
+deliberately disagree about which depths to trust, for reasons specific to each
+quantity. These casts cannot resolve that, and I said so rather than papering
+over it.
+
+**An unplanned result: a clear chlorophyll fluorescence signal at 683 nm.**
+Water absorption peaks near 670-680 nm, so Rrs there should be a local
+minimum. Instead Rrs(683) = 0.00206 against 0.00102 at 665 and 0.00039 at 710.
+Interpolating a baseline gives a **fluorescence line height of 1.29e-3 1/sr,
+168% above baseline**. I added `fluorescence_line_height()` to compute it. It
+is an independent confirmation of the inelastic interpretation - light at
+683 nm is being generated, not reflected - and it suggests 683 nm is more
+interesting as a fluorescence channel than as an Rrs channel, as I speculated
+in question 3. It is a solid detection but a soft quantity: no conversion to
+chlorophyll, and the largest fit standard error in the set.
+
+One limitation to flag for the next deployment. Rrs is **still rising at
+565 nm**, the longest clean wavelength, and 625 nm already carries the red
+caveat, so the true spectral peak may lie beyond 565 nm and is unresolved by
+this channel set. And the single most valuable addition would be deliberate
+near-surface data between 0.5 and 2 m, which would pin the extrapolation down
+directly rather than by a convergence argument.
