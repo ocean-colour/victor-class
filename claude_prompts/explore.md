@@ -138,3 +138,42 @@ floor, not a parsing error. (2) EdZ pitch sits persistently at -6 to -7 deg
 with the 95th percentile of |pitch| reaching 25-36 deg, so a strict 5 deg tilt
 screen would discard a large fraction of these profiles. Both are raised as
 questions above.
+
+### 2026-07-27 (Context file written; first-cut Kd confirms the data support the goal)
+
+Wrote `context.md` at the repository root, folding the Q&A answers together
+with the file-format findings from the first look. It covers the parsing traps,
+the column inventory, the cast table, the agreed reduction choices, a first-cut
+Kd spectrum, and a list of open items.
+
+Before writing it I extended `victor_class/explore_casts.py` with a
+`feasibility()` pass that exercises the agreed reduction path end to end --
+down-cast only, EdZ normalized by Ed0, negatives left in place, tilt measured
+rather than cut -- so that the context file rests on numbers rather than
+assumptions. Two results changed my understanding.
+
+**The tilt question has a clean answer.** Combined EdZ roll/pitch exceeds 5 deg
+on 70-85% of down-cast rows but exceeds 10 deg on only 2-5%. So the strict
+5 deg screen would gut these profiles while 10 deg costs almost nothing, and
+the persistent -6 to -7 deg pitch bias looks like package trim rather than sea
+state. That makes 10 deg the defensible flag threshold; it is listed as an
+open item since the answer above agreed on flagging but not on a number.
+
+**Kd is already recoverable and the replicates agree well.** Fitting
+ln(EdZ/Ed0) against depth over 5-25 m gives Kd(490) = 0.097 +/- 0.004 1/m
+across the three casts -- 4.3% replicate scatter, moderately clear coastal
+water, first optical depth ~10 m and euphotic depth ~47 m. Note that the casts
+only reach 32-38 m, so they do not reach the 1% light level.
+
+The full 19-channel spectrum has the expected shape: a clean minimum at 490 nm
+rising monotonically into both the UV and the red. Fifteen channels from 340 to
+683 nm have replicate CV under 5%. The exceptions are 320 nm (CV 9.7%, only 66%
+of samples positive) and 710/780/875 nm (CV 10-26%); the NIR fits come out at
+0.2-0.7 1/m, far below the ~2-3 1/m that pure-water absorption alone demands
+there, which confirms those fits are driven by the noise floor rather than by
+signal. Those four channels should be excluded from the analysis.
+
+One thing to watch: Kd rises monotonically from cast 001 to 003 in nearly every
+visible channel, in the same direction as the declining Ed0. It may be a real
+water-mass change over the eight minutes, or residual sun-angle/cloud effect
+that Ed0 normalization did not fully remove.

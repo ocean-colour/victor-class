@@ -92,10 +92,72 @@ def summarize(csv_file: str):
           f'median at max depth={at_depth:.3g}')
 
 
+def downcast(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows from the start of the file to maximum depth."""
+    return df.loc[:df['LuZDepth (m)'].idxmax()]
+
+
+def feasibility(files: list):
+    """Check that the agreed reduction path works: down-cast only, EdZ/Ed0,
+    tilt flagged (not deleted), negatives left in place.
+    """
+    print('\n\n===== Down-cast / tilt / Kd feasibility =====')
+    kds = {}
+    for csv_file in files:
+        df = downcast(load_cast(csv_file))
+        name = os.path.basename(csv_file).split('_')[2]
+        depth = df['LuZDepth (m)']
+        tilt = np.hypot(df[[c for c in df.columns if c.startswith('EdZRoll')][0]],
+                        df[[c for c in df.columns if c.startswith('EdZPitch')][0]])
+        f5 = (tilt > 5).mean()
+        f10 = (tilt > 10).mean()
+
+        # Ed0-normalized EdZ at 490 nm, log-linear fit over a clean layer
+        edz = df[[c for c in df.columns if c.startswith('EdZ490')][0]]
+        ed0 = df[[c for c in df.columns if c.startswith('Ed0490')][0]]
+        ratio = edz / ed0
+        ok = (depth > 5) & (depth < 25) & (ratio > 0)
+        # ln(EdZ/Ed0) = -Kd * z + const
+        kd, _ = np.polyfit(depth[ok], np.log(ratio[ok]), 1)
+        kds[name] = -kd
+        print(f'CAST {name}: {len(df)} down-cast rows, '
+              f'tilt>5deg {100*f5:.0f}%, tilt>10deg {100*f10:.0f}%, '
+              f'Kd(490)={-kd:.3f} 1/m over 5-25 m (n={ok.sum()})')
+
+    vals = np.array(list(kds.values()))
+    print(f'Replicate scatter: Kd(490) mean={vals.mean():.3f} 1/m, '
+          f'std={vals.std(ddof=1):.3f} ({100*vals.std(ddof=1)/vals.mean():.1f}%)')
+    print(f'-> 1st optical depth (1/Kd) ~ {1/vals.mean():.1f} m; '
+          f'euphotic (4.6/Kd) ~ {4.6/vals.mean():.0f} m')
+
+    # Kd spectrum: which of the 19 channels support a usable fit?
+    print('\nKd(lambda) over 5-25 m, per cast (1/m), and usable fraction:')
+    print(f'{"nm":>5} {"c001":>7} {"c002":>7} {"c003":>7} {"CV%":>6} {"%pos":>6}')
+    dfs = [downcast(load_cast(f)) for f in files]
+    waves = sorted(int(c[3:6]) for c in dfs[0].columns
+                   if c.startswith('EdZ') and c[3].isdigit())
+    for wv in waves:
+        row, frac = [], []
+        for df in dfs:
+            depth = df['LuZDepth (m)']
+            edz = df[[c for c in df.columns if c.startswith(f'EdZ{wv}')][0]]
+            ed0 = df[[c for c in df.columns if c.startswith(f'Ed0{wv}')][0]]
+            ratio = edz / ed0
+            ok = (depth > 5) & (depth < 25) & (ratio > 0)
+            frac.append(ok.sum() / ((depth > 5) & (depth < 25)).sum())
+            row.append(-np.polyfit(depth[ok], np.log(ratio[ok]), 1)[0]
+                       if ok.sum() > 50 else np.nan)
+        arr = np.array(row)
+        cv = 100 * np.nanstd(arr, ddof=1) / np.nanmean(arr)
+        print(f'{wv:>5} ' + ' '.join(f'{v:7.3f}' for v in arr) +
+              f' {cv:6.1f} {100*np.mean(frac):6.0f}')
+
+
 def main():
     files = sorted(glob.glob(os.path.join(DATA_DIR, 'SagamiBay_CAST_*.csv')))
     for csv_file in files:
         summarize(csv_file)
+    feasibility(files)
 
 
 if __name__ == '__main__':
