@@ -157,17 +157,49 @@ def self_shading_scale(radius_m=0.05):
     return pd.DataFrame(rows)
 
 
-def klu_vs_kd():
-    """KLu against Kd -- the diagnostic for inelastic sources in the red."""
-    res = run()
-    kd = K.run()['spectrum'].set_index('wavelength')
-    s = res['spectrum'].set_index('wavelength')
+def klu_vs_kd(z0=FIT_TOP, z1=FIT_BOT):
+    """KLu against Kd -- the diagnostic for inelastic sources in the red.
+
+    Both coefficients MUST be fitted over the same depth layer. Comparing KLu
+    from a shallow layer against Kd from a deeper one produces a ratio that
+    reflects the Kd(z) gradient rather than anything about the light field,
+    and would invent an inelastic signal where there is none.
+    """
+    dfs = [K.load_downcast(f) for f in K.cast_files()]
     rows = []
-    for wv in s.index:
-        klu, kdv = float(s.loc[wv, 'klu']), float(kd.loc[wv, 'kd_common'])
-        if np.isfinite(klu) and np.isfinite(kdv):
-            rows.append(dict(wavelength=wv, klu=klu, kd=kdv, ratio=klu / kdv))
+    for wv in K.wavelengths(dfs[0]):
+        klus, kds = [], []
+        for df in dfs:
+            use = df[df['tilt'] <= TILT_FLAG]
+            depth = use['depth']
+            m = (depth >= z0) & (depth < z1)
+            lu = K.channel(use, 'LuZ', wv) / K.channel(use, 'Ed0', wv)
+            ed = K.channel(use, 'EdZ', wv) / K.channel(use, 'Ed0', wv)
+            klus.append(fit_lu0(depth[m], lu[m])[1])
+            kds.append(K.fit_kd(depth[m], ed[m])[0])
+        klu, kd = np.nanmean(klus), np.nanmean(kds)
+        if np.isfinite(klu) and np.isfinite(kd):
+            rows.append(dict(wavelength=wv, klu=klu, kd=kd, ratio=klu / kd,
+                             layer=f'{z0:.0f}-{z1:.0f} m'))
     return pd.DataFrame(rows)
+
+
+def fluorescence_line_height(spec=None):
+    """Chlorophyll fluorescence line height at 683 nm.
+
+    Pure water absorbs most strongly around 670-680 nm, so Rrs there should be
+    a local MINIMUM. If Rrs(683) instead rises above a baseline interpolated
+    across it, the excess is light generated in the water -- sun-induced
+    chlorophyll fluorescence. FLH is that excess.
+    """
+    spec = spec if spec is not None else run()['spectrum']
+    s = spec.set_index('wavelength')['rrs']
+    lo, peak, hi = 665, 683, 710
+    frac = (peak - lo) / (hi - lo)
+    baseline = s[lo] + frac * (s[hi] - s[lo])
+    return dict(rrs_683=float(s[peak]), baseline=float(baseline),
+                flh=float(s[peak] - baseline),
+                rrs_665=float(s[lo]), rrs_710=float(s[hi]))
 
 
 def main():
@@ -210,11 +242,22 @@ def main():
     for _, r in shade[shade.wavelength.isin([443, 490, 555, 665])].iterrows():
         print(f'  {int(r.wavelength)} nm: <= {r.shading_pct:.1f}%')
 
-    print('\nKLu / Kd -- inelastic-source diagnostic:')
-    for _, r in klu_vs_kd().iterrows():
-        flag = '  <-- inelastic?' if r.ratio < 0.7 else ''
-        print(f'  {int(r.wavelength):>3} nm: KLu={r.klu:.3f} Kd={r.kd:.3f} '
-              f'ratio={r.ratio:.2f}{flag}')
+    print('\nKLu / Kd over matched layers -- inelastic-source diagnostic:')
+    shallow = klu_vs_kd(FIT_TOP, FIT_BOT).set_index('wavelength')
+    deep = klu_vs_kd(5, 15).set_index('wavelength')
+    print(f'{"nm":>5} {"2-8 m":>8} {"5-15 m":>8}')
+    for wv in shallow.index:
+        flag = '  <-- inelastic at depth' if deep.loc[wv, 'ratio'] < 0.7 else ''
+        print(f'{int(wv):>5} {shallow.loc[wv, "ratio"]:8.2f} '
+              f'{deep.loc[wv, "ratio"]:8.2f}{flag}')
+
+    flh = fluorescence_line_height(spec)
+    print(f'\nChlorophyll fluorescence at 683 nm:')
+    print(f'  Rrs(665)={flh["rrs_665"]:.5f}, Rrs(683)={flh["rrs_683"]:.5f}, '
+          f'Rrs(710)={flh["rrs_710"]:.5f}')
+    print(f'  baseline at 683 = {flh["baseline"]:.5f}, '
+          f'line height = {flh["flh"]:.5f} 1/sr '
+          f'({100*flh["flh"]/flh["baseline"]:.0f}% above baseline)')
 
     print(f'\nTables written to {os.path.normpath(out_dir)}')
 
